@@ -83,7 +83,7 @@ From: fedora:42
     # never sees this venv, so its nspkg.pth shims stay isolated.
     python3.13 -m venv --system-site-packages /opt/sphinx-venv
     /opt/sphinx-venv/bin/pip install --upgrade pip
-    /opt/sphinx-venv/bin/pip install sphinx sphinx-book-theme sphinx-design sphinx-togglebutton myst-nb sphinx-gallery pypandoc sphinxcontrib-mermaid sphinx-copybutton
+    /opt/sphinx-venv/bin/pip install sphinx sphinx-book-theme sphinx-design sphinx-togglebutton myst-nb sphinx-gallery pypandoc sphinxcontrib-mermaid sphinx-copybutton python-dateutil
     export PATH="${PATH}:/opt/sphinx-venv/bin"
     python3.13 -m pip install pygccxml pyplusplus
 
@@ -160,7 +160,9 @@ From: fedora:42
     python3.13 -m pip install seislib
     python3.13 -m pip install astroquery
     python3.13 -m pip install marimo
-    python3.13 -m pip install git+https://github.com/inlab-geo/pyfm2d
+    # Pin the library lookup fix so isolated Sphinx/nbtest runs load libfm2d
+    # from the installed pyfm2d package directory.
+    python3.13 -m pip install git+https://github.com/inlab-geo/pyfm2d.git@f16932f31cb506c9ffb3fc60b23e2c0f23b4e141
     python3.13 -m pip install git+https://github.com/inlab-geo/pyrf96
     python3.13 -m pip install git+https://github.com/inlab-geo/pyhk
     python3.13 -m pip install git+https://github.com/inlab-geo/pysurf96
@@ -191,3 +193,6 @@ From: fedora:42
     export PATH=/opt/gimli/build/bin:${PATH:-}:/opt/sphinx-venv/bin
     export PROMPT_DIRTRIM=2
     export PS1='[\u@\h \w]\$ '
+
+%test
+    PYTHONNOUSERSITE=1 /opt/sphinx-venv/bin/python -c 'import nbclient, nbformat, ipykernel, dateutil, cofi, pyfm2d'
