@@ -160,9 +160,9 @@ From: fedora:42
     python3.13 -m pip install seislib
     python3.13 -m pip install astroquery
     python3.13 -m pip install marimo
-    # Pin the library lookup fix so isolated Sphinx/nbtest runs load libfm2d
-    # from the installed pyfm2d package directory.
-    python3.13 -m pip install git+https://github.com/inlab-geo/pyfm2d.git@f16932f31cb506c9ffb3fc60b23e2c0f23b4e141
+    # Pin the library lookup fix so isolated Sphinx/nbtest runs find libfm2d
+    # in both regular and editable pyfm2d installations.
+    python3.13 -m pip install git+https://github.com/inlab-geo/pyfm2d.git@7b2bf69f7298b5483780890b661a728657a53720
     python3.13 -m pip install git+https://github.com/inlab-geo/pyrf96
     python3.13 -m pip install git+https://github.com/inlab-geo/pyhk
     python3.13 -m pip install git+https://github.com/inlab-geo/pysurf96
