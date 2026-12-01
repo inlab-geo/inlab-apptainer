@@ -84,10 +84,6 @@ From: fedora:42
     python3.13 -m venv --system-site-packages /opt/sphinx-venv
     /opt/sphinx-venv/bin/pip install --upgrade pip
     /opt/sphinx-venv/bin/pip install sphinx sphinx-book-theme sphinx-design sphinx-togglebutton myst-nb sphinx-gallery pypandoc sphinxcontrib-mermaid sphinx-copybutton
-    # pip can accept an external python-dateutil as already satisfied,
-    # although isolated nbtest cannot import that copy. Install it in the venv.
-    /opt/sphinx-venv/bin/python -m pip install --ignore-installed python-dateutil
-    PYTHONNOUSERSITE=1 /opt/sphinx-venv/bin/python -c 'import dateutil, sys; from dateutil.parser import isoparse; assert dateutil.__file__.startswith(sys.prefix + "/"), dateutil.__file__'
     export PATH="${PATH}:/opt/sphinx-venv/bin"
     python3.13 -m pip install pygccxml pyplusplus
 
@@ -164,9 +160,7 @@ From: fedora:42
     python3.13 -m pip install seislib
     python3.13 -m pip install astroquery
     python3.13 -m pip install marimo
-    # Pin the library lookup fix so isolated Sphinx/nbtest runs find libfm2d
-    # in both regular and editable pyfm2d installations.
-    python3.13 -m pip install git+https://github.com/inlab-geo/pyfm2d.git@7b2bf69f7298b5483780890b661a728657a53720
+    python3.13 -m pip install git+https://github.com/inlab-geo/pyfm2d
     python3.13 -m pip install git+https://github.com/inlab-geo/pyrf96
     python3.13 -m pip install git+https://github.com/inlab-geo/pyhk
     python3.13 -m pip install git+https://github.com/inlab-geo/pysurf96
@@ -199,4 +193,28 @@ From: fedora:42
     export PS1='[\u@\h \w]\$ '
 
 %test
-    PYTHONNOUSERSITE=1 /opt/sphinx-venv/bin/python -c 'import nbclient, nbformat, ipykernel, dateutil, cofi, pyfm2d'
+    set -eu
+    # Fedora exposes /usr/local packages only while user-site support is enabled.
+    # Redirect that site away from the bind-mounted home without hiding image packages.
+    export PYTHONUSERBASE=/nonexistent
+    for interpreter in python3.13 /opt/sphinx-venv/bin/python; do
+        "$interpreter" - <<'PY'
+import importlib
+import site
+import sys
+from pathlib import Path
+
+assert site.ENABLE_USER_SITE is True
+assert not Path(site.getusersitepackages()).exists()
+assert site.getusersitepackages() not in sys.path
+assert any(path.startswith("/usr/local/") and "site-packages" in path for path in sys.path)
+for name in ("nbclient", "nbformat", "ipykernel", "jupyter_client", "jupyter_core",
+             "dateutil", "cofi", "pyfm2d", "pygimli"):
+    module = importlib.import_module(name)
+    if name in ("cofi", "pyfm2d"):
+        assert str(module.__file__).startswith("/usr/local/"), module.__file__
+    if name == "pygimli":
+        assert str(module.__file__).startswith("/opt/gimli/"), module.__file__
+    print(sys.executable, name, getattr(module, "__file__", None))
+PY
+    done
