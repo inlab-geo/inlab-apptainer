@@ -83,7 +83,11 @@ From: fedora:42
     # never sees this venv, so its nspkg.pth shims stay isolated.
     python3.13 -m venv --system-site-packages /opt/sphinx-venv
     /opt/sphinx-venv/bin/pip install --upgrade pip
-    /opt/sphinx-venv/bin/pip install sphinx sphinx-book-theme sphinx-design sphinx-togglebutton myst-nb sphinx-gallery pypandoc sphinxcontrib-mermaid sphinx-copybutton python-dateutil
+    /opt/sphinx-venv/bin/pip install sphinx sphinx-book-theme sphinx-design sphinx-togglebutton myst-nb sphinx-gallery pypandoc sphinxcontrib-mermaid sphinx-copybutton
+    # pip can accept an external python-dateutil as already satisfied,
+    # although isolated nbtest cannot import that copy. Install it in the venv.
+    /opt/sphinx-venv/bin/python -m pip install --ignore-installed python-dateutil
+    PYTHONNOUSERSITE=1 /opt/sphinx-venv/bin/python -c 'import dateutil, sys; from dateutil.parser import isoparse; assert dateutil.__file__.startswith(sys.prefix + "/"), dateutil.__file__'
     export PATH="${PATH}:/opt/sphinx-venv/bin"
     python3.13 -m pip install pygccxml pyplusplus
 
